@@ -1,0 +1,29 @@
+name: NSP2XCI
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  NSP2XCICore:
+    path: .
+targets:
+  NSP2XCI:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/App
+    dependencies:
+      - package: NSP2XCICore
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: NSP2XCI
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.NSP2XCI
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        DEVELOPMENT_TEAM: ""
