@@ -1,12 +1,13 @@
 name: Build IPA
 
 on:
-  workflow_dispatch:        # run manually from the Actions tab
+  workflow_dispatch:
   push:
-    tags: ['v*']            # tag e.g. v1.0.0 to also publish a GitHub Release
+    branches: [main]
+    tags: ['v*']
 
 permissions:
-  contents: write           # needed to attach the IPA to a Release
+  contents: write
 
 jobs:
   build-ipa:
@@ -14,13 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Select Xcode
+        run: xcode-select -p
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build (Release, unsigned, device SDK)
+      - name: Build iOS app (Release, unsigned)
         run: |
           xcodebuild build \
             -project NSP2XCI.xcodeproj \
@@ -32,23 +36,32 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Package IPA
+      - name: Package unsigned IPA
+        shell: bash
         run: |
-          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
-          test -n "$APP"
-          mkdir -p Payload
+          set -euo pipefail
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -type d -name '*.app' -print -quit)"
+          if [[ -z "$APP" ]]; then
+            echo "No .app bundle was produced by the iOS device build."
+            find build/Build/Products -maxdepth 3 -print || true
+            exit 1
+          fi
+          mkdir -p Payload dist
           cp -R "$APP" Payload/
-          zip -qry NSP2XCI.ipa Payload
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload dist/NSP2XCI-unsigned.ipa
+          test -s dist/NSP2XCI-unsigned.ipa
+          echo "Created dist/NSP2XCI-unsigned.ipa"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NSP2XCI-ipa
-          path: NSP2XCI.ipa
+          name: NSP2XCI-unsigned-ipa
+          path: dist/NSP2XCI-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
 
-      - name: Attach IPA to Release (tags only)
+      - name: Attach IPA to GitHub Release (version tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: NSP2XCI.ipa
+          files: dist/NSP2XCI-unsigned.ipa
