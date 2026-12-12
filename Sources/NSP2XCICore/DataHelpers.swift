@@ -12,6 +12,6 @@ extension Data {
 
     func le<T: FixedWidthInteger>(_ o: Int, as: T.Type) -> T {
         subdata(in: (startIndex + o)..<(startIndex + o + MemoryLayout<T>.size))
-            .withUnsafeBytes { $0.loadUnmaligned(as: T.self) }
+            .withUnsafeBytes { $0.loadUnaligned(as: T.self) }
     }
 }
