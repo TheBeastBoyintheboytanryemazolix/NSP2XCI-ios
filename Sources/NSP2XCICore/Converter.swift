@@ -25,7 +25,7 @@ public enum Converter {
 
     // MARK: PFS0 (NSP)
 
-    static func parsePFG0(_ fh: FileHandle) throws -> [PFSEntry] {
+    static func parsePFS0(_ fh: FileHandle) throws -> [PFSEntry] {
         try fh.seek(toOffset: 0)
         guard let head = try fh.read(upToCount: 0x10), head.count == 0x10,
               head.prefix(4) == Data("PFS0".utf8) else { throw ConvertError.invalidNSP }
